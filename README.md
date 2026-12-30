@@ -4,7 +4,7 @@ An original, offline, 2D naval strategy game. Lead Meridian's expeditionary flee
 
 ## Play
 
-- [GitHub Pages](https://brilord.github.io/black-navy-war-2-recomp/) (requires successful Pages deployment)
+- [Vercel web deployment](https://black-navy-war-2-recomp.vercel.app/) (production URL once deployment is ready)
 - [v1.0.0 downloads](https://github.com/Brilord/black-navy-war-2-recomp/releases/tag/v1.0.0) (created by the release workflow)
 - Open the single HTML file directly in a browser to play without internet.
 
@@ -47,7 +47,7 @@ npm run smoke
 npm run dev
 ```
 
-Screenshots from Playwright are stored in `docs/screenshots/` and retained as CI artifacts. Native builds follow a successful CI run on main. Android is debug-signed, Windows portable is unsigned. GitHub Pages should be configured with the GitHub Actions source if not enabled automatically. There are no runtime CDN, external image, sound or font dependencies.
+Screenshots from Playwright are stored in `docs/screenshots/` and retained as CI artifacts. Native builds follow a successful CI run on main. Android is debug-signed, Windows portable is unsigned. The static web deployment uses Vercel. Import [this repository](https://vercel.com/new/import?s=https://github.com/Brilord/black-navy-war-2-recomp), choose Other (no framework), set the root directory to the repository root, build command to `npm run build`, and output directory to `dist`. The checked-in `vercel.json` already supplies these settings; no rewrite is needed. There are no runtime CDN, external image, sound or font dependencies.
 
 ## Licensing
 
