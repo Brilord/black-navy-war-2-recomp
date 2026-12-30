@@ -5,8 +5,17 @@ An original, offline, 2D naval strategy game. Lead Meridian's expeditionary flee
 ## Play
 
 - [Vercel web deployment](https://black-navy-war-2-recomp.vercel.app/) (production URL once deployment is ready)
-- [v1.0.0 downloads](https://github.com/Brilord/black-navy-war-2-recomp/releases/tag/v1.0.0) (created by the release workflow)
+- [v2.0.0 downloads](https://github.com/Brilord/black-navy-war-2-recomp/releases/tag/v2.0.0): offline HTML, Windows portable, Android APK and SHA256SUMS.
+- [v1.0.0 archive](https://github.com/Brilord/black-navy-war-2-recomp/releases/tag/v1.0.0) (retained unchanged)
 - Open the single HTML file directly in a browser to play without internet.
+
+## v2.0.0 · Illustrated fleet
+
+Original generated art for all 15 fleet classes, 12 flagships, two naval forts, four environmental layers, seven visual effects and the title screen. The opposing fleet uses mirrored crimson-tinted sprites. A compact gunmetal command console, raised portrait waterline, larger vessels and physical-key Shift+digit support preserve the previous simulation and progression.
+
+![Desktop battle](docs/screenshots/battle-desktop.jpg)
+
+[Title](docs/screenshots/title-desktop.jpg) · [Portrait](docs/screenshots/battle-pixel-portrait.jpg) · [Landscape](docs/screenshots/battle-pixel-landscape.jpg) · [Flagship](docs/screenshots/flagship-desktop.jpg)
 
 ## Commands
 
@@ -28,7 +37,8 @@ Campaign: 12 original operations across Cadet, Officer and Admiral; rank-based s
 - `src/game/catalog.js`: original unit, weapon, economy and stage definitions.
 - `src/game/sim.js`: seeded fixed-step simulation, target layers, AI, projectiles, progression-independent combat.
 - `src/game/save.js`: versioned local persistence and research.
-- `src/render.js`: original procedural Canvas art, radar and particles.
+- `src/render.js`: layered illustrated sprite compositor, animated parallax, radar and effect textures.
+- `assets/` and `src/art.js`: 41 original generated WebP illustrations, preloaded as data URIs for offline play; fleet thumbnails reuse the same artwork.
 - `src/audio.js`: synthesized sound effects.
 - `src/main.js`: responsive controls and menus.
 - Vite development server; esbuild creates a self-contained, offline IIFE and inline stylesheet.
