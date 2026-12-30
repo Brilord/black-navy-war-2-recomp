@@ -30,8 +30,14 @@ jobs:
       - name: Verify hosted Android SDK
         run: |
           echo "SDK: $ANDROID_HOME"
-          sdkmanager --version
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          if [[ -d "$ANDROID_HOME/platforms/android-35" && -d "$ANDROID_HOME/build-tools/35.0.0" ]]; then
+            echo "Required Android platform and build tools already installed"
+          else
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -print | sort -V | tail -n 1)"
+            test -x "$SDKMANAGER"
+            "$SDKMANAGER" --version
+            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          fi
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
