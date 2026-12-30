@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#09191f"><title>Tidal Front Meridian</title><link rel="stylesheet" href="./src/style.css"></head>
+<body><main id="app">
+<header class="mast"><div class="mark"><span class="emblem">◈</span><div><b>TIDAL FRONT</b><small>MERIDIAN</small></div></div><div id="mission" class="mission">COMMAND NETWORK</div><div class="top-actions"><button id="sound" aria-label="Toggle sound">SOUND</button><button id="pause" hidden>Ⅱ</button></div></header>
+<section id="hud" hidden><div class="basehud"><span>MERIDIAN CITADEL</span><progress id="hp" max="100" value="100"></progress><b id="hptext">—</b></div><div class="cash"><span>RESERVES</span><b id="money">$0</b><small id="income">+0/s</small></div><div class="basehud enemy"><span>RIVAL CITADEL</span><progress id="enemyhp" max="100" value="100"></progress><b id="enemytext">—</b></div></section>
+<section class="view" id="view"><canvas id="sea" aria-label="Naval battlefield"></canvas><div id="battleInfo" hidden><div><span class="live-dot"></span><b id="wave">WAVE 1</b><small id="score">SCORE 0</small></div><span id="sector">SECTOR NEUTRAL</span><span id="bossFlag" hidden>FLAGSHIP ACTIVE · SHIELDED</span></div><div id="notice" hidden></div><div id="overlay"></div></section>
+<section id="console" hidden>
+<div class="radarrow"><div class="radarwrap"><small>TACTICAL RADAR</small><canvas id="radar" aria-label="Tactical radar minimap"></canvas></div><div class="aim"><small>ARC TARGET</small><div><button id="aimDown" aria-label="Aim closer">−</button><button id="aimUp" aria-label="Aim farther">+</button><button id="fire" aria-label="Toggle firing">FIRE</button></div></div></div>
+<nav class="tools"><button data-tab="fleet" class="selected">FLEET</button><button data-tab="battery">MOUNTS</button><button data-tab="special">ORDNANCE</button><button data-tab="upgrade">TECH</button><button id="double" aria-pressed="false">×2</button><button id="speed">1×</button></nav>
+<div id="cards" class="cards" aria-label="Command catalog"></div><div class="foot"><span id="queue">SHIPYARD · IDLE</span><button id="auto">AUTO OFF</button><button id="retreat">HOLD OFF</button></div>
+</section>
+</main><script type="module" src="./src/main.js"></script></body></html>

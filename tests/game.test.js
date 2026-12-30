@@ -1,0 +1,61 @@
+import {describe,it,expect} from 'vitest';
+import {Battle,canHit,CAP} from '../src/game/sim.js';
+import {U,B,S,UP,STAGES,DIFF,SK} from '../src/game/catalog.js';
+import {emptySave,load,persist,skill,record,unlocked} from '../src/game/save.js';
+const run=(g,s)=>{for(let i=0;i<s*20;i++)g.step();return g};
+describe('catalog',()=>{
+ it('has original complete catalogs',()=>{expect([U.length,B.length,S.length,UP.length,STAGES.length,DIFF.length,SK.length]).toEqual([15,5,5,6,12,3,9])});
+ it('has unique unit keys',()=>expect(new Set(U.map(x=>x.key)).size).toBe(15));
+ it('has valid combat profiles',()=>{for(const u of U)expect(u.cost>0&&u.hp>0&&u.range>0&&u.targets.length>0).toBe(true)});
+ it('has distinct bosses',()=>expect(new Set(STAGES.map(x=>x.boss.name)).size).toBe(12));
+});
+describe('economy and production',()=>{
+ it('accrues reserves',()=>{const g=new Battle();const m=g.player.money;run(g,1);expect(g.player.money).toBeGreaterThan(m)});
+ it('caps reserves',()=>{const g=new Battle();g.player.money=999999;g.step();expect(g.player.money).toBe(g.maxCash())});
+ it('charges orders up front',()=>{const g=new Battle();expect(g.queue(0,2)).toBe(true);expect(g.player.money).toBe(210-2*U[0].cost);expect(g.player.queue).toHaveLength(2)});
+ it('cannot overspend',()=>{const g=new Battle();expect(g.queue(14)).toBe(false);expect(g.player.money).toBe(210)});
+ it('limits orders to ten',()=>{const g=new Battle();g.player.money=99999;expect(g.queue(0,10)).toBe(true);expect(g.queue(0)).toBe(false)});
+ it('produces ordered ships',()=>{const g=new Battle();g.queue(0);run(g,4);expect(g.spawned).toBe(1);expect(g.player.queue).toHaveLength(0)});
+ it('factory makes production quicker',()=>{const a=new Battle(),b=new Battle();a.queue(0);b.queue(0);b.player.levels[2]=8;run(a,1.3);run(b,1.3);expect(b.spawned).toBeGreaterThan(a.spawned)});
+ it('salvage rewards kills',()=>{const g=new Battle();g.spawn(0,1).hp=0;const m=g.player.money;g.step();expect(g.player.money-m).toBeGreaterThan(10);expect(g.kills).toBe(1)});
+ it('relay provides a bonus',()=>{const g=new Battle();const a=g.spawn(0);const standard=g.income();a.x=g.beaconX;g.step();expect(g.beacon).toBe(1);expect(g.income()).toBeGreaterThan(standard)});
+ it('caps active units',()=>{const g=new Battle();for(let i=0;i<CAP+3;i++)g.spawn(0);expect(g.units).toHaveLength(CAP)});
+});
+describe('combat',()=>{
+ it('surface guns cannot hit subs',()=>expect(canHit(U[0],{layer:'sub'})).toBe(false));
+ it('dedicated depth weapon hits submarine',()=>expect(canHit(U[8],{layer:'sub'})).toBe(true));
+ it('non-AA weapons cannot hit aircraft',()=>expect(canHit(U[2],{layer:'air'})).toBe(false));
+ it('flak hits aircraft',()=>expect(canHit(U[4],{layer:'air'})).toBe(true));
+ it('targets only opposing valid layers',()=>{const g=new Battle(),a=g.spawn(0),b=g.spawn(2,1),c=g.spawn(0,1);b.x=a.x+10;c.x=a.x+100;expect(g.target(a,g.units)).toBe(c)});
+ it('projectiles cause damage',()=>{const g=new Battle(),a=g.spawn(0),b=g.spawn(0,1);b.x=a.x+30;run(g,2);expect(b.hp).toBeLessThan(b.max)});
+ it('flagship triggers at 25 percent',()=>{const g=new Battle();g.enemy.hp=g.enemy.max*.251;g.step();expect(g.shield).toBe(false);g.enemy.hp=g.enemy.max*.25;g.step();expect(g.shield).toBe(true);expect(g.units.some(u=>u.boss)).toBe(true)});
+ it('shield blocks base damage',()=>{const g=new Battle();g.boss();const hp=g.enemy.hp;expect(g.hitBase(1,999)).toBe(false);expect(g.enemy.hp).toBe(hp)});
+ it('flagship moves out of the base',()=>{const g=new Battle();g.boss();const boss=g.units.find(x=>x.boss),x=boss.x;run(g,3);expect(boss.x).toBeLessThan(x)});
+ it('killing flagship restores vulnerability',()=>{const g=new Battle();g.boss();g.units.find(x=>x.boss).hp=0;g.step();expect(g.shield).toBe(false);expect(g.bossKilled).toBe(true);expect(g.hitBase(1,222)).toBe(true)});
+ it('finishing base wins after flagship',()=>{const g=new Battle();g.boss();g.units.find(x=>x.boss).hp=0;g.step();g.hitBase(1,1e5);g.step();expect(g.status).toBe('victory')});
+ it('recall moves fleet towards home',()=>{const g=new Battle();let a=g.spawn(0);a.x=850;g.retreat=true;g.step();expect(a.x).toBeLessThan(850)});
+ it('manual artillery creates shell',()=>{const g=new Battle();g.fire=true;g.step();expect(g.projectiles.some(x=>x.weapon==='shell')).toBe(true)});
+ it('survival advances waves',()=>{const g=new Battle({mode:'survival'});g.player.max=1e8;g.player.hp=1e8;run(g,33);expect(g.wave).toBe(2);expect(g.status).toBe('playing')});
+ it('boss mode launches immediately',()=>expect(new Battle({mode:'boss'}).shield).toBe(true));
+});
+describe('upgrades, mounts and special attacks',()=>{
+ it('upgrades logistics and scales cost',()=>{const g=new Battle();g.player.money=10000;const c=g.upCost(0),r=g.income();expect(g.upgrade(0)).toBe(true);expect(g.upCost(0)).toBeGreaterThan(c);expect(g.income()).toBeGreaterThan(r)});
+ it('maxes upgrade at level eight',()=>{const g=new Battle();g.player.money=1e6;for(let i=0;i<8;i++)expect(g.upgrade(0)).toBe(true);expect(g.upgrade(0)).toBe(false)});
+ it('reinforcement raises max HP and slots',()=>{const g=new Battle();g.player.money=1e4;const hp=g.player.max,slots=g.slots(0);g.upgrade(5);expect(g.player.max).toBeGreaterThan(hp);expect(g.slots(0)).toBeGreaterThan(slots)});
+ it('reserve upgrade increases cap',()=>{const g=new Battle();g.player.money=1e4;const max=g.maxCash();g.upgrade(4);expect(g.maxCash()).toBeGreaterThan(max)});
+ it('builds and sells mounts',()=>{const g=new Battle();g.player.money=2300;expect(g.build(1)).toBe(true);const m=g.player.mounts.at(-1);expect(m.build).toBeGreaterThan(0);run(g,6);expect(m.build).toBeLessThanOrEqual(0);expect(g.sell(m.id)).toBe(true)});
+ it('EMP disables rivals',()=>{const g=new Battle();g.player.money=1e4;const a=g.spawn(1,1);expect(g.special(1)).toBe(true);expect(a.stun).toBe(8);expect(g.special(1)).toBe(false)});
+ it('mines do damage and expire',()=>{const g=new Battle();g.player.money=1e4;g.special(2);const a=g.spawn(1,1);a.x=g.aim;g.step();expect(a.hp).toBeLessThan(a.max);expect(g.mines.length).toBeLessThan(5)});
+ it('laser only hits hostile aircraft',()=>{const g=new Battle();g.player.money=1e4;const a=g.spawn(3,1),b=g.spawn(3,0);g.special(3);expect(a.hp).toBeLessThan(a.max);expect(b.hp).toBe(b.max)});
+ it('rift charge damages both teams',()=>{const g=new Battle();g.player.money=1e4;const a=g.spawn(0),b=g.spawn(0,1);a.x=b.x=g.aim;g.special(4);expect(a.hp).toBeLessThan(a.max);expect(b.hp).toBeLessThan(b.max)});
+ it('auto builds',()=>{const g=new Battle();g.player.money=1200;g.auto=true;run(g,7);expect(g.spawned).toBeGreaterThan(0)});
+ it('AI spawns and adapts',()=>{const g=new Battle({stage:4,difficulty:2});for(let i=0;i<3;i++)g.spawn(2);g.enemy.money=1000;g.ai(1);expect([1,5,8,2,10,11,12,13,14]).toContain(g.enemy.queue[0].id)});
+ it('is deterministic',()=>{const a=new Battle({seed:3}),b=new Battle({seed:3});a.queue(0,2);b.queue(0,2);run(a,40);run(b,40);expect(a.snapshot()).toEqual(b.snapshot())});
+});
+describe('progression',()=>{
+ it('starts all difficulties at first stage only',()=>{const s=emptySave();for(let d=0;d<3;d++){expect(unlocked(s,d,0)).toBe(true);expect(unlocked(s,d,1)).toBe(false)}});
+ it('records stars and points once',()=>{const s=emptySave(),g=new Battle();g.status='victory';g.score=99;record(s,g);expect(s.points).toBe(3);record(s,g);expect(s.points).toBe(3);expect(unlocked(s,0,1)).toBe(true)});
+ it('spends research points with rising costs',()=>{const s=emptySave();s.points=3;expect(skill(s,1)).toBe(true);expect(skill(s,1)).toBe(true);expect(skill(s,1)).toBe(false);expect(s.points).toBe(0)});
+ it('roundtrips state',()=>{let m;const st={getItem:()=>m,setItem:(_,x)=>m=x};const s=emptySave();s.points=4;expect(persist(st,s)).toBe(true);expect(load(st)).toEqual(s)});
+ it('recovers corrupt saves',()=>expect(load({getItem:()=>'{bad'})).toEqual(emptySave()));
+});

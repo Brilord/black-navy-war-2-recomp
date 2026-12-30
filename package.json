@@ -1,0 +1,45 @@
+{
+  "name": "tidal-front-meridian",
+  "productName": "Tidal Front Meridian",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/build.mjs",
+    "test": "vitest run",
+    "smoke": "playwright test",
+    "package:win": "electron-builder --win portable",
+    "package:android": "cap add android && cap sync android"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "esbuild": "^0.25.12",
+    "vite": "^7.2.2",
+    "vitest": "^3.2.4",
+    "electron": "^39.2.0",
+    "electron-builder": "^26.0.12",
+    "@capacitor/cli": "^7.4.4"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.4.4",
+    "@capacitor/android": "^7.4.4"
+  },
+  "build": {
+    "appId": "com.brilord.tidalfront",
+    "productName": "Tidal Front Meridian",
+    "files": [
+      "dist/**/*",
+      "electron/main.cjs",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "portable",
+      "artifactName": "Black-Navy-War-2-Windows.exe"
+    }
+  }
+}

@@ -1,3 +1,54 @@
 # Tidal Front Meridian
 
-An original offline naval strategy game. Work in progress.
+An original, offline, 2D naval strategy game. Lead Meridian's expeditionary fleet, capture a hydrographic relay that boosts reserves, and defeat rival citadels and their unique flagships. This is not the original Flash game; all presentation, assets, level designs, unit names, statistics and source code were independently designed.
+
+## Play
+
+- [GitHub Pages](https://brilord.github.io/black-navy-war-2-recomp/) (requires successful Pages deployment)
+- [v1.0.0 downloads](https://github.com/Brilord/black-navy-war-2-recomp/releases/tag/v1.0.0) (created by the release workflow)
+- Open the single HTML file directly in a browser to play without internet.
+
+## Commands
+
+| Command | Controls |
+|---|---|
+| Fleet | 1–0, Q–T; Shift queues two |
+| Mounts | Y–P; manual howitzer plus flak, missile, sonar and breakwater |
+| Abilities | A–G; air raid, EMP, mines, laser, area blast (confirmation) |
+| Technology | Z–N |
+| Camera | Left/right arrows, Shift accelerates, drag sea, drag radar |
+| Artillery | Up/down, Space to toggle; touch −, + and FIRE |
+| Speed / pause | M / Escape |
+| Mobile | Tap cards; swipe the card strip; tap speed, auto-build or recall |
+
+Campaign: 12 original operations across Cadet, Officer and Admiral; rank-based stars unlock research. Endless Watch scales waves; Flagship Trials offers a sequence of 12 unique opponents. A flagship sorties at 25% citadel HP and shields the base until defeated. Campaign unlocks, skill points, records and preferences are stored locally. Mount sales are available in the pause menu.
+
+## Architecture
+
+- `src/game/catalog.js`: original unit, weapon, economy and stage definitions.
+- `src/game/sim.js`: seeded fixed-step simulation, target layers, AI, projectiles, progression-independent combat.
+- `src/game/save.js`: versioned local persistence and research.
+- `src/render.js`: original procedural Canvas art, radar and particles.
+- `src/audio.js`: synthesized sound effects.
+- `src/main.js`: responsive controls and menus.
+- Vite development server; esbuild creates a self-contained, offline IIFE and inline stylesheet.
+- Electron and Capacitor wrappers with native package workflows.
+
+## Development
+
+Use Node.js 22 or newer.
+
+```sh
+npm ci
+npm test
+npm run build
+npx playwright install chromium
+npm run smoke
+npm run dev
+```
+
+Screenshots from Playwright are stored in `docs/screenshots/` and retained as CI artifacts. Native builds follow a successful CI run on main. Android is debug-signed, Windows portable is unsigned. GitHub Pages should be configured with the GitHub Actions source if not enabled automatically. There are no runtime CDN, external image, sound or font dependencies.
+
+## Licensing
+
+Original project source; no third-party game assets are included. Dependency licenses remain with their respective authors. No affiliation with the 2010 Flash game or its creators.

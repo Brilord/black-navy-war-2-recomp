@@ -1,0 +1,101 @@
+name: Android and Windows packages
+on:
+  workflow_run:
+    workflows: ["Build and test"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-main
+  cancel-in-progress: true
+jobs:
+  android:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: npm run build
+      - run: npx cap add android
+      - run: npx cap sync android
+      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon
+      - run: mkdir -p release && cp android/app/build/outputs/apk/debug/app-debug.apk release/Black-Navy-War-2-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: release/Black-Navy-War-2-Android.apk
+  windows:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run package:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: release/Black-Navy-War-2-Windows.exe
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-exe
+          path: release
+      - run: |
+          cp dist/Black-Navy-War-2-Full.html release/
+          sha256sum release/* > release/SHA256SUMS.txt
+          ls -lh release
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release upload v1.0.0 release/Black-Navy-War-2-Full.html release/Black-Navy-War-2-Windows.exe release/Black-Navy-War-2-Android.apk release/SHA256SUMS.txt --clobber
+          else
+            gh release create v1.0.0 release/Black-Navy-War-2-Full.html release/Black-Navy-War-2-Windows.exe release/Black-Navy-War-2-Android.apk release/SHA256SUMS.txt --target "$(git rev-parse HEAD)" --title "Tidal Front Meridian v1.0.0" --notes "Original naval strategy game. Offline HTML, unsigned Windows portable application and debug-signed Android APK."
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}

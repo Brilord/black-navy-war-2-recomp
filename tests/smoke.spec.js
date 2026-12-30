@@ -1,0 +1,20 @@
+import {test,expect} from '@playwright/test';
+import {pathToFileURL} from 'node:url';import path from 'node:path';import fs from 'node:fs';
+test('offline campaign, interaction, economy and combat',async({page},info)=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});await page.context().setOffline(true);
+ await page.goto(pathToFileURL(path.resolve('dist/Black-Navy-War-2-Full.html')).href);
+ const out='docs/screenshots';fs.mkdirSync(out,{recursive:true});await expect(page.getByRole('heading',{name:'TIDAL FRONT MERIDIAN'})).toBeVisible();await page.screenshot({path:out+'/title-'+info.project.name+'.png'});
+ await page.getByRole('button',{name:'Campaign'}).click();await page.getByRole('button',{name:/White Shoals/}).click();
+ await expect(page.locator('#hud')).toBeVisible();const initial=await page.evaluate(()=>window.tidalDiagnostics());
+ await page.getByRole('button',{name:'Skimmer',exact:true}).click();await page.getByRole('button',{name:'Skimmer',exact:true}).click();
+ await page.locator('#fire').click();await page.locator('#aimUp').click();await page.locator('#speed').click();await page.locator('#speed').click();await page.locator('#auto').click();
+ await page.locator('#radar').click({position:{x:Math.max(10,(await page.locator('#radar').boundingBox()).width*.65),y:20}});
+ await expect.poll(()=>page.evaluate(()=>window.tidalDiagnostics().camera)).toBeGreaterThan(0);
+ await expect.poll(()=>page.evaluate(()=>window.tidalDiagnostics().spawned),{timeout:20000}).toBeGreaterThan(0);
+ await expect.poll(()=>page.evaluate(()=>window.tidalDiagnostics().time),{timeout:35000,intervals:[500,1000]}).toBeGreaterThan(32);
+ const s=await page.evaluate(()=>window.tidalDiagnostics());expect(s.money).not.toBe(initial.money);expect(s.playerHP<initial.playerHP||s.enemyHP<initial.enemyHP||s.kills>0).toBe(true);
+ await expect(page.locator('#sea')).toBeVisible();const sea=await page.locator('#sea').boundingBox();expect(sea.height).toBeGreaterThan(75);
+ const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);expect(overflow).toBe(false);
+ await page.screenshot({path:out+'/battle-'+info.project.name+'.png'});await page.locator('#pause').click();await expect(page.getByRole('heading',{name:'Command menu'})).toBeVisible();await page.getByRole('button',{name:'Resume'}).click();
+ expect(errors).toEqual([]);
+});
