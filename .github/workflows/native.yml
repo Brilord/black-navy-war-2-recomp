@@ -13,7 +13,7 @@ concurrency:
 jobs:
   android:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -27,8 +27,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Verify hosted Android SDK
+        run: |
+          echo "SDK: $ANDROID_HOME"
+          sdkmanager --version
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
@@ -91,7 +94,7 @@ jobs:
       - run: |
           cp dist/Black-Navy-War-2-Full.html release/
           sha256sum release/* > release/SHA256SUMS.txt
-          ls -lh release
+          ls -l release
           if gh release view v1.0.0 >/dev/null 2>&1; then
             gh release upload v1.0.0 release/Black-Navy-War-2-Full.html release/Black-Navy-War-2-Windows.exe release/Black-Navy-War-2-Android.apk release/SHA256SUMS.txt --clobber
           else
